@@ -1050,6 +1050,7 @@ public final class PayoutStore implements AutoCloseable {
                     Map<String, Object> row = new LinkedHashMap<>();
                     row.put("to", result.getString(1));
                     row.put("amount", AmountText.fromNano(result.getString(2), result.getString(4)));
+                    row.put("currency", result.getString(4));
                     row.put("status", result.getString(3));
                     rows.add(row);
                 }
