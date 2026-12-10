@@ -289,7 +289,7 @@ public final class ApiServer {
                 throw new IllegalArgumentException("invalid destination");
             }
             to = destination;
-            if (comment.length() > 120) {
+            if (comment.getBytes(StandardCharsets.UTF_8).length > 120) {
                 throw new IllegalArgumentException("comment is too long");
             }
             transfers.add(new Transfer(to, amount, comment, bounceable, currency));

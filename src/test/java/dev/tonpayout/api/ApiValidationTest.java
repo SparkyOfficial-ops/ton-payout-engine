@@ -197,6 +197,21 @@ class ApiValidationTest {
     }
 
     @Test
+    void commentLengthIsUtf8Bytes() throws Exception {
+        String fits = "я".repeat(60);
+        HttpResponse<String> accepted = post("cyr-ok",
+                "{\"transfers\":[{\"to\":\"" + TO + "\",\"amount\":\"0.1\",\"comment\":\"" + fits + "\"}]}");
+        assertEquals(202, accepted.statusCode());
+
+        String tooLong = "я".repeat(61);
+        HttpResponse<String> rejected = post("cyr-long",
+                "{\"transfers\":[{\"to\":\"" + TO + "\",\"amount\":\"0.1\",\"comment\":\"" + tooLong + "\"}]}");
+        assertEquals(400, rejected.statusCode());
+        assertTrue(rejected.body().contains("comment is too long"));
+        assertNull(store.findIdempotent("cyr-long"));
+    }
+
+    @Test
     void metricsAreOpenMetricsWithoutApiKey() throws Exception {
         HttpResponse<String> response = get("/metrics", false);
         assertEquals(200, response.statusCode());
