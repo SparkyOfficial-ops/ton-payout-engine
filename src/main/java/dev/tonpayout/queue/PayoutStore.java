@@ -273,7 +273,10 @@ public final class PayoutStore implements AutoCloseable {
     }
 
     /**
-     * @return true when the batch moves into pause, false when it was already paused or is finished
+     * @return true when the batch moves into pause, false when it was already paused,
+     *         is already sending, or is finished.
+     *         A {@code sending} batch is left alone: its transfers may already be in flight,
+     *         and moving the batch to {@code paused} would hide it from {@code SendingRecovery}.
      */
     public synchronized boolean markPaused(String batchId, String error) throws SQLException {
         String status;
@@ -287,7 +290,8 @@ public final class PayoutStore implements AutoCloseable {
                 status = result.getString(1);
             }
         }
-        if ("failed".equals(status) || "sent".equals(status) || "confirmed".equals(status)) {
+        if ("failed".equals(status) || "sent".equals(status) || "confirmed".equals(status)
+                || "sending".equals(status)) {
             return false;
         }
         try (PreparedStatement statement = connection.prepareStatement(
@@ -308,8 +312,8 @@ public final class PayoutStore implements AutoCloseable {
         try {
             updateTransferStatus(transferIds, "sending");
             try (PreparedStatement statement = connection.prepareStatement(
-                    "UPDATE batches SET status = 'sending', updated_at = ? "
-                            + "WHERE status = 'queued' AND id IN (SELECT batch_id FROM transfers WHERE id IN ("
+                    "UPDATE batches SET status = 'sending', error = NULL, updated_at = ? "
+                            + "WHERE status IN ('queued', 'paused') AND id IN (SELECT batch_id FROM transfers WHERE id IN ("
                             + placeholders(transferIds.size()) + "))")) {
                 statement.setLong(1, System.currentTimeMillis());
                 bindIds(statement, 2, transferIds);

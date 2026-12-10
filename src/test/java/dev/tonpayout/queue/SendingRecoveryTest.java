@@ -1,6 +1,8 @@
 package dev.tonpayout.queue;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -86,6 +88,40 @@ class SendingRecoveryTest {
             } finally {
                 poller.stop();
             }
+        } finally {
+            deleteDb(db);
+        }
+    }
+
+    @Test
+    void pausedBatchResumesSendingAfterTheWalletIsFunded() throws Exception {
+        Path db = Path.of("target/junit-paused-resume.db");
+        deleteDb(db);
+        try (PayoutStore store = new PayoutStore(db)) {
+            List<QueuedTransfer> rows = store.insertQueued("batch-paused", null, null, List.of(
+                    new Transfer("0:" + "cd".repeat(32), "1", "", false)));
+            assertTrue(store.markPaused("batch-paused", "insufficient balance"));
+            assertEquals("paused", store.batchStatus("batch-paused").get("status"));
+            store.markSending(List.of(rows.get(0).id()));
+            store.rememberHash(List.of("batch-paused"), HASH);
+            assertEquals("sending", store.batchStatus("batch-paused").get("status"));
+            assertNull(store.batchStatus("batch-paused").get("error"));
+            assertEquals(1, store.countSending());
+        } finally {
+            deleteDb(db);
+        }
+    }
+
+    @Test
+    void sendingBatchStaysSendingWhenBalanceDropsOnRetry() throws Exception {
+        Path db = Path.of("target/junit-sending-not-paused.db");
+        deleteDb(db);
+        try (PayoutStore store = new PayoutStore(db)) {
+            sending(store, "batch-in-flight");
+            assertFalse(store.markPaused("batch-in-flight", "insufficient balance"));
+            assertEquals("sending", store.batchStatus("batch-in-flight").get("status"));
+            assertNull(store.batchStatus("batch-in-flight").get("error"));
+            assertEquals(1, store.countSending());
         } finally {
             deleteDb(db);
         }
