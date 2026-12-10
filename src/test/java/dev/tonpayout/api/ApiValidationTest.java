@@ -191,8 +191,10 @@ class ApiValidationTest {
         assertEquals(2, transfers.size());
         assertEquals(TO, transfers.get(0).get("to"));
         assertEquals("0.1", transfers.get(0).get("amount"));
+        assertEquals("TON", transfers.get(0).get("currency"));
         assertEquals("queued", transfers.get(0).get("status"));
         assertEquals("1.5", transfers.get(1).get("amount"));
+        assertEquals("USDT", transfers.get(1).get("currency"));
         assertEquals("queued", transfers.get(1).get("status"));
     }
 

@@ -117,7 +117,7 @@ PAYOUT_DB_PATH=data/payout.db</code></pre>
     <h3 class="step"><span class="step-num">3</span> Run</h3>
     <pre><code class="bash">source .env   # or export vars manually
 java -jar ton-payout-engine-__VERSION__-fat.jar</code></pre>
-    <p>The engine starts an HTTP server on port <code>8080</code> (override with <code>SERVER_PORT</code>).</p>
+    <p>The engine starts an HTTP server on port <code>8080</code> (override with <code>PAYOUT_HTTP_PORT</code>).</p>
 
     <!-- Option B: Docker -->
     <h2 style="margin-top:40px;"><span class="glyphicon glyphicon-cloud"></span> Option B &mdash; Docker</h2>
@@ -146,7 +146,7 @@ docker pull ghcr.io/sparkyofficial-ops/ton-payout-engine:latest</code></pre>
 
     <h3 class="step"><span class="step-num">3</span> Health check</h3>
     <pre><code class="bash">curl http://localhost:8080/health
-# 200 OK  →  {"status":"UP"}</code></pre>
+# 200 OK  →  {"status":"up","database":"up","wallet":"ready"}</code></pre>
 
     <!-- Option C: Build from source -->
     <h2 style="margin-top:40px;"><span class="glyphicon glyphicon-wrench"></span> Option C &mdash; Build from source</h2>
@@ -201,11 +201,11 @@ mvn clean package</code></pre>
           <tr><td><code>BATCH_MAX_SIZE</code></td><td><code>254</code></td><td>Max transfers per batch</td></tr>
           <tr><td><code>CONFIRM_DELAY_MS</code></td><td><code>12000</code></td><td>Delay before polling for confirmation (ms)</td></tr>
           <tr><td><code>MESSAGE_TTL_MS</code></td><td><code>960000</code></td><td>External message TTL (ms)</td></tr>
-          <tr><td><code>PAUSE_RETRY_MS</code></td><td><code>60000</code></td><td>Retry interval when wallet is paused (ms)</td></tr>
+          <tr><td><code>PAUSE_RETRY_MS</code></td><td><code>15000</code></td><td>Retry interval when wallet is paused (ms)</td></tr>
           <tr><td><code>WEBHOOK_URL</code></td><td>—</td><td>Callback URL for batch events</td></tr>
           <tr><td><code>ALERT_URL</code></td><td>—</td><td>URL for low-balance alerts</td></tr>
           <tr><td><code>USDT_JETTON_WALLET</code></td><td>—</td><td>Sender's USDT Jetton wallet address</td></tr>
-          <tr><td><code>SERVER_PORT</code></td><td><code>8080</code></td><td>HTTP port</td></tr>
+          <tr><td><code>PAYOUT_HTTP_PORT</code></td><td><code>8080</code></td><td>HTTP port</td></tr>
           <tr><td><code>HOUSEKEEPING_RETENTION_MS</code></td><td><code>2592000000</code></td><td>Archive retention (30 days)</td></tr>
         </tbody>
       </table>

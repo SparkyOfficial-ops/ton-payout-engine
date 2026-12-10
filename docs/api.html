@@ -166,6 +166,8 @@
               <li>USDT transfers require <code>USDT_JETTON_WALLET</code> to be set; otherwise <code>400</code>.</li>
               <li>Testnet addresses (<code>kQ…</code> / <code>0Q…</code>) on mainnet return <code>400</code>.</li>
               <li>USDT <code>amount</code> accepts at most 6 decimal places.</li>
+              <li><code>comment</code> is optional and at most <strong>120 UTF-8 bytes</strong>. A TON text cell holds 123 bytes after the 4-byte prefix, so a string that is short in Java characters can still be too long in UTF-8.</li>
+              <li>The balance check covers TON only (transfer amount, or <code>USDT_GAS_NANO</code> plus network fees). It does not read the USDT balance of <code>USDT_JETTON_WALLET</code>. An empty jetton wallet can still produce a confirmed external message while the jetton transfer bounces inside the contract.</li>
             </ul>
 
             <h5>Response <code>202 Accepted</code></h5>
@@ -187,14 +189,14 @@
             <p>Returns the current status of a batch, plus per-transfer details.</p>
             <h5>Response <code>200 OK</code></h5>
             <pre><code class="json">{
-  "batchId":   "7f3a2c1e-...",
-  "status":    "confirmed",
-  "txHash":    "a1b2c3d4...",
-  "createdAt": "2025-07-01T12:00:00Z",
-  "sentAt":    "2025-07-01T12:00:03Z",
+  "batchId": "7f3a2c1e-...",
+  "status":  "confirmed",
+  "count":   2,
+  "txHash":  "a1b2c3d4...",
+  "error":   null,
   "transfers": [
     { "to": "EQAbc...", "amount": "5.0", "currency": "TON", "status": "confirmed" },
-    { "to": "EQDef...", "amount": "2.0", "currency": "TON", "status": "confirmed" }
+    { "to": "EQDef...", "amount": "2.0", "currency": "USDT", "status": "confirmed" }
   ]
 }</code></pre>
             <p>Returns <code>404</code> if the batchId is unknown. If the batch was archived, it is retrieved from <code>payout-archive.db</code> transparently.</p>
@@ -210,10 +212,12 @@
           </div>
           <div class="endpoint-body panel-body">
             <pre><code class="json">{
-  "address":    "EQxxx...",
-  "balanceNano": 50000000000,
-  "balance":    "50.0"
+  "address":     "EQxxx...",
+  "network":     "mainnet",
+  "endpoint":    "https://toncenter.com/api/v2",
+  "balanceNano": "50000000000"
 }</code></pre>
+            <p><code>balanceNano</code> is a decimal string. A node error returns <code>502</code> with <code>balanceNano: null</code> and an <code>error</code> field.</p>
           </div>
         </div>
 
@@ -225,9 +229,14 @@
             &mdash; Trigger manual recovery sweep
           </div>
           <div class="endpoint-body panel-body">
-            <p>Runs the same sweep as startup: checks all <code>sending</code> batches older than 5 minutes against the chain. Batches already in a block become <code>confirmed</code>; expired ones become <code>failed</code>.</p>
+            <p>Runs the same sweep as startup: checks all <code>sending</code> batches older than 5 minutes against the chain. Batches already in a block become <code>confirmed</code>; ones that were not included become <code>failed</code>.</p>
             <p>No request body required. Returns <code>200</code> with a summary.</p>
-            <pre><code class="json">{ "swept": 2, "confirmed": 1, "failed": 1 }</code></pre>
+            <pre><code class="json">{
+  "resolved": [
+    { "batchId": "7f3a2c1e-...", "status": "confirmed", "txHash": "a1b2c3d4...", "error": null },
+    { "batchId": "9c0d1e2f-...", "status": "failed", "txHash": "a1b2c3d4...", "error": "sending interrupted and the message was not included in a block; retry with a new X-Idempotency-Key" }
+  ]
+}</code></pre>
           </div>
         </div>
 
@@ -240,7 +249,8 @@
           </div>
           <div class="endpoint-body panel-body">
             <p>No auth required. Returns <code>200</code> when SQLite responds and the wallet key file is present. Returns <code>503</code> otherwise (Docker / Kubernetes stops routing traffic).</p>
-            <pre><code class="json">{ "status": "UP" }</code></pre>
+            <pre><code class="json">{ "status": "up", "database": "up", "wallet": "ready" }</code></pre>
+            <p><code>wallet</code> is <code>missing</code> when the key file or wallet address is not set. <code>database</code> is <code>down</code> when SQLite does not answer. Either case returns <code>503</code> and <code>status: "down"</code>.</p>
           </div>
         </div>
 
@@ -297,7 +307,7 @@ toncenter_errors_total 3</code></pre>
           <tbody>
             <tr><td>User-friendly base64url (bounceable)</td><td><code>EQAbc...</code></td><td>Standard. CRC16 validated.</td></tr>
             <tr><td>User-friendly base64url (non-bounceable)</td><td><code>UQAbc...</code></td><td>Accepted.</td></tr>
-            <tr><td>Raw <code>workchain:64hex</code></td><td><code>0:1234...abcd</code></td><td>Workchain −128 to 127.</td></tr>
+            <tr><td>Raw <code>workchain:64hex</code></td><td><code>0:1234...abcd</code></td><td>Workchain −128 to 127. Sent <strong>bounceable</strong>, same as <code>EQ…</code>. A wallet that has never been deployed will bounce the transfer. Pass <code>UQ…</code> (or <code>0Q…</code> on testnet) to disable bounce.</td></tr>
             <tr><td>Testnet bounceable / non-bounceable</td><td><code>kQA...</code> / <code>0QA...</code></td><td><strong>Rejected on mainnet</strong> → <code>400</code>.</td></tr>
           </tbody>
         </table>
